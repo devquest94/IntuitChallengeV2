@@ -4,7 +4,7 @@
 
 Agenda de turnos para un plan de salud. Cada afiliado tiene hasta **6 consultas de nutrición presencial por año y 1 por mes**. Si en marzo usa cero, en abril sigue teniendo una. La API controla el cupo aunque el pedido llegue desde Swagger o desde dos pantallas al mismo tiempo.
 
-[Documento técnico con las pruebas y capturas](docs/Guia-tecnica.pdf) · [Rama de la entrega](https://github.com/devquest94/IntuitChallengeV2/tree/Develop)
+[Leer la consigna original (PDF)](Challenge.pdf) · [Documento técnico con las pruebas y capturas](docs/Guia-tecnica.pdf) · [Rama de la entrega](https://github.com/devquest94/IntuitChallengeV2/tree/Develop)
 
 ![Consulta confirmada en la agenda de prueba](docs/capturas/agenda.png)
 

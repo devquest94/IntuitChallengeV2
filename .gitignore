@@ -12,8 +12,7 @@ frontend/dist/
 frontend/.env.local
 frontend/.env.*.local
 
-# Material original y archivos de entrega
-/Challenge.pdf
+# Archivos de entrega locales
 /entrega/
 **/__pycache__/
 
