@@ -4,7 +4,7 @@
 
 La entrega está en la rama **Develop**. Ahí vas a encontrar el proyecto listo para correr, las pruebas y las capturas.
 
-[Abrir la solución completa](https://github.com/devquest94/IntuitChallengeV2/tree/Develop) · [Leer el informe técnico](https://github.com/devquest94/IntuitChallengeV2/blob/Develop/docs/Guia-tecnica.pdf)
+[Leer la consigna original (PDF)](https://github.com/devquest94/IntuitChallengeV2/blob/Develop/Challenge.pdf) · [Abrir la solución completa](https://github.com/devquest94/IntuitChallengeV2/tree/Develop) · [Leer el informe técnico](https://github.com/devquest94/IntuitChallengeV2/blob/Develop/docs/Guia-tecnica.pdf)
 
 ## Punto de partida
 
