@@ -2,6 +2,11 @@
   "name": "consultas-afiliados-frontend",
   "version": "1.0.0",
   "type": "module",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
