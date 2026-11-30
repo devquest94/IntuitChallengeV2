@@ -34,17 +34,9 @@ La base de datos SQLite (`consultas.db`) se crea automáticamente en la primera 
 
 ---
 
-## Frontend
+## Frontend de la entrega
 
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-El cliente levanta en **http://localhost:5173**.
-
----
+La migración a pnpm está en la rama [Develop](https://github.com/devquest94/IntuitChallengeV2/tree/Develop). Abrí el [README de la solución](https://github.com/devquest94/IntuitChallengeV2/blob/Develop/README.md#cómo-levantar-el-proyecto) para instalar las dependencias con el lockfile y arrancar la agenda.
 
 ## Estructura del proyecto
 
