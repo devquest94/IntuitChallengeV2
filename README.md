@@ -1,5 +1,15 @@
 # Consultas de Afiliados
 
+**Challenge Desarrollador .NET · Daniel Gonzalez**
+
+La entrega está en la rama **Develop**. Ahí vas a encontrar el proyecto listo para correr, las pruebas y las capturas.
+
+[Abrir la solución completa](https://github.com/devquest94/IntuitChallengeV2/tree/Develop) · [Leer el informe técnico](https://github.com/devquest94/IntuitChallengeV2/blob/Develop/docs/Guia-tecnica.pdf)
+
+## Punto de partida
+
+Esta rama conserva la base del ejercicio con datos de ejemplo. Las instrucciones que siguen corresponden a esa base.
+
 Sistema de gestión de consultas médicas para los afiliados de un plan de salud. Permite registrar afiliados, asignar consultas con profesionales de distintas especialidades y hacer seguimiento del estado de cada consulta.
 
 ## Requisitos
