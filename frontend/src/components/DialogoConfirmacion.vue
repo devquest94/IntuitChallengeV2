@@ -19,10 +19,10 @@ watch(() => props.abierto, (abierto) => {
 </script>
 
 <template>
-  <dialog ref="dialogo" aria-label="Confirmación" @cancel.prevent="$emit('cerrar')">
+  <dialog ref="dialogo" :aria-label="titulo" @cancel.prevent="$emit('cerrar')">
     <h2>{{ titulo }}</h2>
     <p><slot /></p>
-    <div class="acciones">
+    <div class="acciones acciones-final">
       <button type="button" class="btn-secondary" autofocus @click="$emit('cerrar')">Volver</button>
       <button type="button" class="btn-danger" @click="$emit('confirmar')">{{ accion }}</button>
     </div>

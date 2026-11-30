@@ -8,7 +8,7 @@ const routes = [
   { path: '/',                  redirect: '/consultas'      },
   { path: '/consultas',         component: ConsultasList    },
   { path: '/consultas/nuevo',   component: ConsultaNueva    },
-  { path: '/consultas/:id',     component: ConsultaDetalle  },
+  { path: '/consultas/:id',     name: 'consulta-detalle', component: ConsultaDetalle },
   { path: '/afiliados',         component: AfiliadosList    }
 ]
 

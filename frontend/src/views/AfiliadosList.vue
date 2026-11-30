@@ -1,7 +1,8 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, shallowRef } from 'vue'
 import AfiliadoForm from '../components/AfiliadoForm.vue'
 import DialogoConfirmacion from '../components/DialogoConfirmacion.vue'
+import { normalizarBusqueda } from '../busqueda'
 import { afiliadosApi, mensajeApi } from '../services/api'
 
 const afiliados = ref([])
@@ -14,11 +15,28 @@ const errorEdicion = ref('')
 const exito = ref('')
 const editando = ref(null)
 const afiliadoABaja = ref(null)
+const busqueda = shallowRef('')
+const campoBusqueda = ref(null)
 const listaOrdenada = computed(() => [...afiliados.value].sort(
   (a, b) => a.nombreCompleto.localeCompare(b.nombreCompleto, 'es-AR')
 ))
+const afiliadosVisibles = computed(() => {
+  const termino = normalizarBusqueda(busqueda.value)
+  const dni = termino.replace(/[.\s-]/g, '')
+  if (!termino) return listaOrdenada.value
+
+  return listaOrdenada.value.filter(afiliado =>
+    normalizarBusqueda(afiliado.nombreCompleto).includes(termino) ||
+    (/^\d+$/.test(dni) && afiliado.dni.includes(dni))
+  )
+})
 
 onMounted(cargar)
+
+function limpiarBusqueda() {
+  busqueda.value = ''
+  campoBusqueda.value?.focus()
+}
 
 async function cargar() {
   cargando.value = true
@@ -77,15 +95,19 @@ async function darDeBaja() {
 </script>
 
 <template>
-  <section>
-    <div class="encabezado">
-      <h2>Afiliados</h2>
+  <section aria-labelledby="titulo-afiliados">
+    <header class="encabezado">
+      <div>
+        <h1 id="titulo-afiliados">Afiliados</h1>
+        <p>Datos de contacto, plan y estado para agendar.</p>
+      </div>
       <button v-if="!cargando && !errorCarga" type="button" :disabled="guardando || dandoDeBaja" @click="abrirEdicion({})">
+        <span class="icono-mas" aria-hidden="true"></span>
         Nuevo afiliado
       </button>
-    </div>
-    <p v-if="cargando" role="status">Cargando afiliados…</p>
-    <div v-else-if="errorCarga">
+    </header>
+    <p v-if="cargando" class="card estado-carga" role="status">Cargando afiliados…</p>
+    <div v-else-if="errorCarga" class="card">
       <p class="aviso aviso-error" role="alert">{{ errorCarga }}</p>
       <button type="button" @click="cargar">Reintentar</button>
     </div>
@@ -101,43 +123,80 @@ async function darDeBaja() {
         @guardar="guardar"
         @cerrar="editando = null"
       />
-      <div v-if="listaOrdenada.length" class="table-scroll">
-        <table aria-label="Afiliados activos">
-          <thead>
-            <tr>
-              <th scope="col">Nombre y contacto</th>
-              <th scope="col">DNI</th>
-              <th scope="col">Plan</th>
-              <th scope="col">Nutrición presencial atendida este año</th>
-              <th scope="col">Bloqueado</th>
-              <th scope="col">Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="a in listaOrdenada" :key="a.id">
-              <td>
-                {{ a.nombreCompleto }}
-                <small class="dato-secundario">{{ a.email }} · {{ a.telefono }}</small>
-              </td>
-              <td>{{ a.dni }}</td>
-              <td>{{ a.plan }}</td>
-              <td>{{ a.consultasUsadas }}</td>
-              <td>{{ a.bloqueado ? 'Sí' : 'No' }}</td>
-              <td>
-                <div class="acciones">
-                  <button type="button" class="btn-secondary" :disabled="guardando || dandoDeBaja" @click="abrirEdicion(a)">
-                    Editar
-                  </button>
-                  <button type="button" class="btn-danger" :disabled="guardando || dandoDeBaja" @click="afiliadoABaja = a">
-                    Dar de baja
-                  </button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+      <template v-if="afiliados.length">
+        <p class="resultado-lista" role="status">
+          {{ afiliadosVisibles.length }} {{ afiliadosVisibles.length === 1 ? 'afiliado' : 'afiliados' }}
+          <template v-if="busqueda"> de {{ afiliados.length }}</template>
+        </p>
+        <div class="panel-lista">
+          <div class="barra-filtros">
+            <div class="form-group filtro-busqueda">
+              <label for="buscar-afiliado">Buscar</label>
+              <input id="buscar-afiliado" ref="campoBusqueda" v-model="busqueda" type="search"
+                placeholder="Nombre o DNI" />
+            </div>
+            <button v-if="busqueda" type="button" class="btn-secondary" @click="limpiarBusqueda">Limpiar búsqueda</button>
+          </div>
+          <div v-if="afiliadosVisibles.length" class="tabla-desplazable">
+            <table role="table" aria-label="Afiliados activos">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th scope="col" role="columnheader">Nombre y contacto</th>
+                  <th scope="col" role="columnheader">DNI</th>
+                  <th scope="col" role="columnheader">Plan</th>
+                  <th scope="col" role="columnheader">Nutrición presencial<br /><span class="dato-secundario">Atendidas este año</span></th>
+                  <th scope="col" role="columnheader">Agenda</th>
+                  <th scope="col" role="columnheader">Acciones</th>
+                </tr>
+              </thead>
+              <tbody role="rowgroup">
+                <tr v-for="a in afiliadosVisibles" :key="a.id" role="row">
+                  <td class="celda-identidad" role="cell">
+                    {{ a.nombreCompleto }}
+                    <small class="dato-secundario">{{ a.email }} · {{ a.telefono }}</small>
+                  </td>
+                  <td class="dato-dni" role="cell">
+                    <span class="etiqueta-movil" aria-hidden="true">DNI</span>
+                    {{ a.dni }}
+                  </td>
+                  <td role="cell">
+                    <span class="etiqueta-movil" aria-hidden="true">Plan</span>
+                    {{ a.plan }}
+                  </td>
+                  <td role="cell">
+                    <span class="etiqueta-movil" aria-hidden="true">Nutrición presencial atendida este año</span>
+                    <strong class="contador">{{ a.consultasUsadas }}</strong>
+                  </td>
+                  <td role="cell">
+                    <span class="etiqueta-movil" aria-hidden="true">Agenda</span>
+                    <span :class="['badge', a.bloqueado ? 'badge-bloqueado' : 'badge-habilitado']">
+                      {{ a.bloqueado ? 'Bloqueado' : 'Habilitado' }}
+                    </span>
+                  </td>
+                  <td class="celda-acciones" role="cell">
+                    <div class="acciones">
+                      <button type="button" class="btn-secondary btn-chico" :disabled="guardando || dandoDeBaja"
+                        :aria-label="'Editar a ' + a.nombreCompleto" @click="abrirEdicion(a)">
+                        Editar
+                      </button>
+                      <button type="button" class="btn-danger-suave btn-chico" :disabled="guardando || dandoDeBaja"
+                        :aria-label="'Dar de baja a ' + a.nombreCompleto" @click="afiliadoABaja = a">
+                        Dar de baja
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div v-else class="lista-vacia">
+            <p>No encontramos afiliados con ese nombre o DNI.</p>
+          </div>
+        </div>
+      </template>
+      <div v-else class="card lista-vacia">
+        <p>Todavía no hay afiliados activos. Usá «Nuevo afiliado» para registrar uno.</p>
       </div>
-      <p v-else>No hay afiliados activos.</p>
     </template>
     <DialogoConfirmacion
       :abierto="afiliadoABaja !== null"

@@ -75,40 +75,58 @@ async function aplicar(estado) {
 </script>
 
 <template>
-  <section>
-    <RouterLink to="/consultas">← Volver a consultas</RouterLink>
-    <p v-if="cargando" role="status">Cargando consulta…</p>
-    <div v-else-if="errorCarga">
+  <section class="vista-compacta" aria-label="Detalle de consulta">
+    <RouterLink to="/consultas" class="boton btn-secondary regreso">
+      <span class="icono-volver" aria-hidden="true"></span>
+      Volver a consultas
+    </RouterLink>
+    <p v-if="cargando" class="card estado-carga" role="status">Cargando consulta…</p>
+    <div v-else-if="errorCarga" class="card">
       <p class="aviso aviso-error" role="alert">{{ errorCarga }}</p>
       <button type="button" @click="recarga++">Reintentar</button>
     </div>
-    <div v-else-if="consulta" class="card card-form detalle">
-      <h2>Consulta #{{ consulta.id }}</h2>
-      <dl>
-        <div><dt>Afiliado</dt><dd>{{ consulta.afiliado?.nombreCompleto ?? 'Afiliado sin registro' }}</dd></div>
-        <div v-if="consulta.afiliado"><dt>DNI</dt><dd>{{ consulta.afiliado.dni }}</dd></div>
-        <div><dt>Profesional</dt><dd>{{ consulta.profesional?.nombreCompleto }}</dd></div>
-        <div><dt>Especialidad</dt><dd>{{ consulta.profesional?.especialidad }}</dd></div>
-        <div><dt>Fecha y hora</dt><dd>{{ formatearFechaConsulta(consulta.fechaHora) }}</dd></div>
-        <div><dt>Modalidad</dt><dd>{{ consulta.modalidad }}</dd></div>
-        <div><dt>Estado</dt><dd>{{ consulta.estado }}</dd></div>
-        <div><dt>Motivo</dt><dd>{{ consulta.motivo }}</dd></div>
-      </dl>
-      <p v-if="exito" class="aviso aviso-exito" role="status">{{ exito }}</p>
-      <p v-if="errorAccion" class="aviso aviso-error" role="alert">{{ errorAccion }}</p>
-      <div v-if="consulta.accionesPermitidas.length" class="acciones">
-        <button
-          v-for="estado in consulta.accionesPermitidas"
-          :key="estado"
-          type="button"
-          :class="{ 'btn-danger': estado === 'Cancelado' }"
-          :disabled="guardando"
-          @click="estado === 'Cancelado' ? solicitaCancelar = true : aplicar(estado)"
-        >
-          {{ acciones[estado].etiqueta }}
-        </button>
+    <template v-else-if="consulta">
+      <header class="encabezado">
+        <h1>Consulta #{{ consulta.id }}</h1>
+        <span :class="['badge', 'badge-' + consulta.estado.toLowerCase()]">{{ consulta.estado }}</span>
+      </header>
+      <div class="card">
+        <dl class="detalle-datos">
+          <div>
+            <dt>Afiliado</dt>
+            <dd>{{ consulta.afiliado?.nombreCompleto ?? 'Afiliado sin registro' }}</dd>
+            <dd v-if="consulta.afiliado" class="dato-secundario">DNI {{ consulta.afiliado.dni }}</dd>
+          </div>
+          <div>
+            <dt>Profesional</dt>
+            <dd>{{ consulta.profesional?.nombreCompleto }}</dd>
+            <dd class="dato-secundario">{{ consulta.profesional?.especialidad }}</dd>
+          </div>
+          <div>
+            <dt>Fecha y hora</dt>
+            <dd class="dato-fecha">
+              <time :datetime="consulta.fechaHora">{{ formatearFechaConsulta(consulta.fechaHora) }}</time>
+            </dd>
+          </div>
+          <div><dt>Modalidad</dt><dd>{{ consulta.modalidad }}</dd></div>
+          <div class="detalle-motivo"><dt>Motivo</dt><dd>{{ consulta.motivo }}</dd></div>
+        </dl>
+        <p v-if="exito" class="aviso aviso-exito form-aviso" role="status">{{ exito }}</p>
+        <p v-if="errorAccion" class="aviso aviso-error form-aviso" role="alert">{{ errorAccion }}</p>
+        <div v-if="consulta.accionesPermitidas.length" class="acciones acciones-final form-pie">
+          <button
+            v-for="estado in consulta.accionesPermitidas"
+            :key="estado"
+            type="button"
+            :class="{ 'btn-danger-suave': estado === 'Cancelado' }"
+            :disabled="guardando"
+            @click="estado === 'Cancelado' ? solicitaCancelar = true : aplicar(estado)"
+          >
+            {{ acciones[estado].etiqueta }}
+          </button>
+        </div>
       </div>
-    </div>
+    </template>
     <DialogoConfirmacion
       :abierto="solicitaCancelar"
       titulo="¿Cancelar esta consulta?"
@@ -122,15 +140,12 @@ async function aplicar(estado) {
 </template>
 
 <style scoped>
-.detalle { margin-top: 20px; }
-dl { margin-bottom: 24px; }
-dl div {
-  display: grid;
-  grid-template-columns: 110px 1fr;
-  gap: 8px;
-  padding: 10px 0;
-  border-bottom: 1px solid #e8edf3;
+.detalle-datos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.detalle-datos dt { margin-bottom: 3px; font-size: .8125rem; font-weight: 650; color: var(--secundario); }
+.detalle-datos dd { overflow-wrap: anywhere; }
+.detalle-motivo { grid-column: 1 / -1; padding-top: 16px; border-top: 1px solid var(--borde); }
+.detalle-motivo dd { white-space: pre-wrap; }
+@media (max-width: 430px) {
+  .detalle-datos { grid-template-columns: minmax(0, 1fr); gap: 14px; }
 }
-dt { font-weight: 600; }
-dd { margin: 0; overflow-wrap: anywhere; }
 </style>

@@ -1,6 +1,7 @@
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { normalizarBusqueda } from '../busqueda'
 import { ahoraBuenosAires } from '../fechas'
 import { afiliadosApi, consultasApi, mensajeApi, profesionalesApi } from '../services/api'
 
@@ -18,6 +19,11 @@ const form = reactive({
   modalidad: 'Presencial',
   fechaHora: '',
   motivo: ''
+})
+const hayAfiliadosHabilitados = computed(() => afiliados.value.some(afiliado => !afiliado.bloqueado))
+const esNutricionPresencial = computed(() => {
+  const profesional = profesionales.value.find(p => p.id === form.profesionalId)
+  return form.modalidad === 'Presencial' && normalizarBusqueda(profesional?.especialidad) === 'nutricion'
 })
 
 onMounted(cargar)
@@ -68,52 +74,72 @@ async function guardar() {
 </script>
 
 <template>
-  <section class="card card-form">
-    <h2>Nueva consulta</h2>
-    <p v-if="cargando" role="status">Cargando opciones…</p>
-    <div v-else-if="errorCarga">
-      <p class="aviso aviso-error" role="alert">{{ errorCarga }}</p>
-      <button type="button" @click="cargar">Reintentar</button>
+  <section class="vista-compacta" aria-labelledby="titulo-nueva">
+    <RouterLink to="/consultas" class="boton btn-secondary regreso">
+      <span class="icono-volver" aria-hidden="true"></span>
+      Volver a consultas
+    </RouterLink>
+    <header class="encabezado">
+      <h1 id="titulo-nueva">Nueva consulta</h1>
+    </header>
+    <div class="card">
+      <p v-if="cargando" class="estado-carga" role="status">Cargando opciones…</p>
+      <div v-else-if="errorCarga">
+        <p class="aviso aviso-error" role="alert">{{ errorCarga }}</p>
+        <button type="button" @click="cargar">Reintentar</button>
+      </div>
+      <div v-else-if="!hayAfiliadosHabilitados" class="lista-vacia">
+        <p>Necesitás un afiliado habilitado para agendar una consulta.</p>
+        <RouterLink to="/afiliados" class="boton btn-secondary">Ver afiliados</RouterLink>
+      </div>
+      <p v-else-if="!profesionales.length" class="estado-carga">No hay profesionales disponibles para agendar.</p>
+      <form v-else :aria-busy="guardando" @submit.prevent="guardar">
+        <fieldset :disabled="guardando">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="afiliado">Afiliado</label>
+              <select id="afiliado" v-model="form.afiliadoId" required>
+                <option disabled value="">Seleccioná un afiliado</option>
+                <option v-for="a in afiliados" :key="a.id" :value="a.id" :disabled="a.bloqueado">
+                  {{ a.nombreCompleto }} · DNI {{ a.dni }}{{ a.bloqueado ? ' · Bloqueado' : '' }}
+                </option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="profesional">Profesional</label>
+              <select id="profesional" v-model="form.profesionalId" required>
+                <option disabled value="">Seleccioná un profesional</option>
+                <option v-for="p in profesionales" :key="p.id" :value="p.id">
+                  {{ [p.nombreCompleto, p.especialidad, p.sede?.nombre].filter(Boolean).join(' · ') }}
+                </option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="modalidad">Modalidad</label>
+              <select id="modalidad" v-model="form.modalidad"
+                :aria-describedby="esNutricionPresencial ? 'ayuda-cupo' : undefined" required>
+                <option value="Presencial">Presencial</option>
+                <option value="Virtual">Virtual</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="fecha-hora">Fecha y hora de Buenos Aires</label>
+              <input id="fecha-hora" v-model="form.fechaHora" type="datetime-local" :min="fechaMinima" required />
+            </div>
+            <p v-if="esNutricionPresencial" id="ayuda-cupo" class="aviso aviso-info form-ancho">
+              Nutrición presencial tiene un cupo de hasta 1 consulta por mes y 6 por año.
+            </p>
+            <div class="form-group form-ancho">
+              <label for="motivo">Motivo</label>
+              <textarea id="motivo" v-model="form.motivo" rows="3" maxlength="500" required></textarea>
+            </div>
+          </div>
+          <p v-if="errorGuardado" class="aviso aviso-error form-aviso" role="alert">{{ errorGuardado }}</p>
+          <div class="acciones acciones-final form-pie">
+            <button type="submit" :disabled="guardando">{{ guardando ? 'Agendando…' : 'Agendar consulta' }}</button>
+          </div>
+        </fieldset>
+      </form>
     </div>
-    <p v-else-if="!afiliados.length || !profesionales.length">
-      Necesitás al menos un afiliado activo y un profesional para agendar una consulta.
-    </p>
-    <form v-else @submit.prevent="guardar">
-      <div class="form-group">
-        <label for="afiliado">Afiliado</label>
-        <select id="afiliado" v-model="form.afiliadoId" required>
-          <option disabled value="">Seleccioná un afiliado</option>
-          <option v-for="a in afiliados" :key="a.id" :value="a.id" :disabled="a.bloqueado">
-            {{ a.nombreCompleto }} · DNI {{ a.dni }}{{ a.bloqueado ? ' · Bloqueado' : '' }}
-          </option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label for="profesional">Profesional</label>
-        <select id="profesional" v-model="form.profesionalId" required>
-          <option disabled value="">Seleccioná un profesional</option>
-          <option v-for="p in profesionales" :key="p.id" :value="p.id">
-            {{ [p.nombreCompleto, p.especialidad, p.sede?.nombre].filter(Boolean).join(' · ') }}
-          </option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label for="modalidad">Modalidad</label>
-        <select id="modalidad" v-model="form.modalidad" required>
-          <option value="Presencial">Presencial</option>
-          <option value="Virtual">Virtual</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label for="fecha-hora">Fecha y hora de Buenos Aires</label>
-        <input id="fecha-hora" v-model="form.fechaHora" type="datetime-local" :min="fechaMinima" required />
-      </div>
-      <div class="form-group">
-        <label for="motivo">Motivo</label>
-        <input id="motivo" v-model="form.motivo" type="text" maxlength="500" required />
-      </div>
-      <p v-if="errorGuardado" class="aviso aviso-error" role="alert">{{ errorGuardado }}</p>
-      <button type="submit" :disabled="guardando">{{ guardando ? 'Agendando…' : 'Agendar consulta' }}</button>
-    </form>
   </section>
 </template>
