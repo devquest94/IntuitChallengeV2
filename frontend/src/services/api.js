@@ -1,29 +1,33 @@
 import axios from 'axios'
 
-const BASE_URL = 'http://localhost:5000'
+const api = axios.create({
+  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000',
+  timeout: 15000
+})
 
 export const consultasApi = {
-  getAll:             ()          => axios.get(`${BASE_URL}/consultas`),
-  getById:            (id)        => axios.get(`${BASE_URL}/consultas/${id}`),
-  create:             (data)      => axios.post(`${BASE_URL}/consultas`, data),
-  cancelar:           (id)        => axios.get(`${BASE_URL}/consultas/cancelar/${id}`),
-  marcarInasistencia: (id)        => axios.post(`${BASE_URL}/consultas/${id}/inasistencia`),
-  registrarAtencion:  (id)        => axios.post(`${BASE_URL}/consultas/${id}/atencion`),
-  actualizarEstado:   (id, data)  => axios.put(`${BASE_URL}/consultas/${id}/estado`, data)
+  getAll: () => api.get('/consultas'),
+  getById: (id, signal) => api.get(`/consultas/${id}`, { signal }),
+  create: (data) => api.post('/consultas', data),
+  cancelar: (id) => api.post(`/consultas/${id}/cancelacion`),
+  marcarInasistencia: (id) => api.post(`/consultas/${id}/inasistencia`),
+  registrarAtencion: (id) => api.post(`/consultas/${id}/atencion`),
+  confirmar: (id) => api.put(`/consultas/${id}/estado`, { estado: 'Confirmado' })
 }
 
 export const afiliadosApi = {
-  getAll:  ()          => axios.get(`${BASE_URL}/afiliados`),
-  getById: (id)        => axios.get(`${BASE_URL}/afiliados/${id}`),
-  create:  (data)      => axios.post(`${BASE_URL}/afiliados`, data),
-  update:  (id, data)  => axios.put(`${BASE_URL}/afiliados/${id}`, data),
-  delete:  (id)        => axios.delete(`${BASE_URL}/afiliados/${id}`)
+  getAll: () => api.get('/afiliados'),
+  create: (data) => api.post('/afiliados', data),
+  update: (id, data) => api.put(`/afiliados/${id}`, data),
+  delete: (id) => api.delete(`/afiliados/${id}`)
 }
 
 export const profesionalesApi = {
-  getAll: () => axios.get(`${BASE_URL}/profesionales`)
+  getAll: () => api.get('/profesionales')
 }
 
-export const sedesApi = {
-  getAll: () => axios.get(`${BASE_URL}/sedes`)
+export function mensajeApi(error, alternativo) {
+  const problema = error.response?.data
+  const mensajesDeCampos = Object.values(problema?.errors ?? {}).flat()
+  return problema?.detail || mensajesDeCampos[0] || alternativo
 }
