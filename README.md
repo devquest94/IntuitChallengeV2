@@ -10,7 +10,7 @@ Agenda de turnos para un plan de salud. Cada afiliado tiene hasta **6 consultas 
 
 ## Cómo levantar el proyecto
 
-Necesitás el SDK de .NET 8, Node.js 22.13 o posterior y **pnpm 11.25.0**. La entrega se probó con Node 22.22.0. Usá `dotnet --list-sdks` y `node --version` para revisar tu equipo. Si bajaste el ZIP, descomprimilo y abrí dos terminales en la carpeta del README. Para bajar la rama de trabajo desde GitHub:
+Para repetir la prueba usá el SDK de .NET 8, **Node.js 22.22.0** y **pnpm 11.25.0**. El frontend usa **Vite+ 1.8.0**. Dentro de la línea 22 de Node requiere 22.18.0 o superior. Las demás versiones compatibles figuran en `frontend/package.json`. Usá `dotnet --list-sdks` y `node --version` para revisar tu equipo. Si bajaste el ZIP, descomprimilo y abrí dos terminales en la carpeta del README. Para bajar la rama de trabajo desde GitHub:
 
 ```shell
 git clone --branch Develop https://github.com/devquest94/IntuitChallengeV2.git
@@ -44,7 +44,9 @@ Para probar en una base separada, desde la primera terminal y antes de iniciar l
 
 La instalación usa las versiones e integridades guardadas en `pnpm-lock.yaml`. Si una dependencia declarada cambia y el archivo queda desactualizado, `--frozen-lockfile` detiene la instalación. Cuando quieras actualizar un paquete, revisá los cambios del lockfile junto con el cambio de versión.
 
-Vite compila con los binarios que corresponden a la plataforma. En `pnpm-workspace.yaml` dejé deshabilitados los scripts de instalación de `esbuild` y `fsevents`. Si aparece otra dependencia que pide ejecutar un script, `strictDepBuilds` frena la instalación hasta que se revise. Los comandos del proyecto, como `pnpm dev` y `pnpm build`, se ejecutan cuando los pedís. [Política de scripts de pnpm](https://pnpm.io/supply-chain-security)
+Vite+ se instala dentro del proyecto. Su comando `vp` queda disponible a través de los scripts de pnpm. El plugin de Vue usa el mismo motor de Vite+ mediante el alias `vite` de `package.json`. Al actualizar Vite+, hay que revisar ese alias y las versiones fijadas en `pnpm-workspace.yaml`. [Guía oficial de actualización](https://viteplus.dev/guide/upgrade-project)
+
+La instalación mantiene el control de scripts. El script opcional de `fsevents` está deshabilitado y, si otra dependencia pide ejecutar uno, `strictDepBuilds` frena la instalación hasta que se revise. [Política de scripts de pnpm](https://pnpm.io/supply-chain-security)
 
 ## Un recorrido para probarlo
 
@@ -127,7 +129,9 @@ pnpm install --frozen-lockfile
 pnpm build
 ```
 
-El build queda en `frontend/dist`. El recorrido de las capturas se probó con Edge en escritorio y en una ventana de 390 px.
+El build queda en `frontend/dist`. Para probar lo que se va a distribuir, dejá la API levantada, cerrá `pnpm dev` con Ctrl+C si lo tenés abierto y ejecutá `pnpm preview`. Tanto desarrollo como la vista previa usan [localhost:5173](http://localhost:5173), el origen habilitado por la API. Los tres comandos del frontend ejecutan `vp dev`, `vp build` y `vp preview`, respectivamente.
+
+En Windows con Node 22.22.0, medí el tiempo total de `pnpm build` con las mismas pantallas y dependencias de la aplicación. Después de una pasada de calentamiento por herramienta, alterné cinco compilaciones de cada una. La mediana pasó de **1,65 s con Vite 5 a 1,11 s con Vite+** (33 % menos en este equipo). También abrí la agenda y el detalle de una consulta en Edge, en desarrollo y sobre el build servido por preview.
 
 ## Alcance
 
