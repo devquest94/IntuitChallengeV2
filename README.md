@@ -10,7 +10,7 @@ Agenda de turnos para un plan de salud. Cada afiliado tiene hasta **6 consultas 
 
 ## Cómo levantar el proyecto
 
-Necesitás el SDK de .NET 8, Node.js 22 y npm. Usá `dotnet --list-sdks` y `node --version` para ver las versiones instaladas. Si bajaste el ZIP, descomprimilo y abrí dos terminales en la carpeta del README. Para bajar la rama de trabajo desde GitHub:
+Necesitás el SDK de .NET 8, Node.js 22.13 o posterior y **pnpm 11.25.0**. La entrega se probó con Node 22.22.0. Usá `dotnet --list-sdks` y `node --version` para revisar tu equipo. Si bajaste el ZIP, descomprimilo y abrí dos terminales en la carpeta del README. Para bajar la rama de trabajo desde GitHub:
 
 ```shell
 git clone --branch Develop https://github.com/devquest94/IntuitChallengeV2.git
@@ -28,15 +28,23 @@ Al arrancar en desarrollo, la API crea `backend/consultas.db` y carga fichas de 
 
 **Terminal 2 · Interfaz**
 
+Desde `frontend`, `pnpm --version` debe mostrar `11.25.0`, la versión fijada en `package.json`. Si usás el Node 22 de la prueba y todavía no tenés el comando `pnpm`, podés usar `corepack pnpm` en su lugar. Por ejemplo, `corepack pnpm install --frozen-lockfile` y `corepack pnpm dev`.
+
 ```shell
 cd frontend
-npm ci
-npm run dev
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
 Entrá a [la agenda local](http://localhost:5173). El servidor usa el puerto 5173. Si cambias la URL de la API, copia `.env.example` a `.env.local` dentro de `frontend` y ajustá `VITE_API_BASE_URL`. Para usar otro origen en desarrollo, agregalo a `Cors:AllowedOrigins` en la API.
 
 Para probar en una base separada, desde la primera terminal y antes de iniciar la API, podes usar `$env:ConnectionStrings__Consultas = 'Data Source=consultas-demo.db;Default Timeout=5'` en PowerShell. La proxima vez que arranques con esa variable, vas a ver los mismos datos.
+
+### Cómo se instalan las dependencias
+
+La instalación usa las versiones e integridades guardadas en `pnpm-lock.yaml`. Si una dependencia declarada cambia y el archivo queda desactualizado, `--frozen-lockfile` detiene la instalación. Cuando quieras actualizar un paquete, revisá los cambios del lockfile junto con el cambio de versión.
+
+Vite compila con los binarios que corresponden a la plataforma. En `pnpm-workspace.yaml` dejé deshabilitados los scripts de instalación de `esbuild` y `fsevents`. Si aparece otra dependencia que pide ejecutar un script, `strictDepBuilds` frena la instalación hasta que se revise. Los comandos del proyecto, como `pnpm dev` y `pnpm build`, se ejecutan cuando los pedís. [Política de scripts de pnpm](https://pnpm.io/supply-chain-security)
 
 ## Un recorrido para probarlo
 
@@ -115,8 +123,8 @@ dotnet test backend.tests/ConsultasPlan.Tests.csproj
 Para compilar el front, desde `frontend`:
 
 ```shell
-npm ci
-npm run build
+pnpm install --frozen-lockfile
+pnpm build
 ```
 
 El build queda en `frontend/dist`. El recorrido de las capturas se probó con Edge en escritorio y en una ventana de 390 px.
