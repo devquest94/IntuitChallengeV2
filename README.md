@@ -1,95 +1,126 @@
 # Consultas de Afiliados
 
-Gestiona afiliados y consultas médicas en Vue 3, ASP.NET Core 8 y SQLite. El plan incluye hasta seis consultas de nutrición presencial por año y hasta una por mes calendario, por afiliado.
+**Challenge Desarrollador .NET · Daniel Gonzalez**
 
-## Ejecutar el proyecto
+Agenda de turnos para un plan de salud. Cada afiliado tiene hasta **6 consultas de nutrición presencial por año y 1 por mes**. Si en marzo usa cero, en abril sigue teniendo una. La API controla el cupo aunque el pedido llegue desde Swagger o desde dos pantallas al mismo tiempo.
 
-Requisitos de la prueba local: SDK de .NET 8 y Node.js 22 con npm. Verificá la versión activa con `dotnet --list-sdks` y `node --version`. Si usás NVM, elegí una versión 22 instalada antes de ejecutar npm.
+[Documento técnico con las pruebas y capturas](docs/Guia-tecnica.pdf) · [Rama de la entrega](https://github.com/devquest94/IntuitChallengeV2/tree/Develop)
 
-Desde la raíz del proyecto, abrí dos terminales.
+![Consulta confirmada en la agenda de prueba](docs/capturas/agenda.png)
+
+## Cómo levantar el proyecto
+
+Necesitás el SDK de .NET 8, Node.js 22 y npm. Usá `dotnet --list-sdks` y `node --version` para ver las versiones instaladas. Si bajaste el ZIP, descomprimilo y abrí dos terminales en la carpeta del README. Para bajar la rama de trabajo desde GitHub:
+
+```shell
+git clone --branch Develop https://github.com/devquest94/IntuitChallengeV2.git
+cd IntuitChallengeV2
+```
 
 **Terminal 1 · API**
 
-```powershell
+```shell
 cd backend
 dotnet run --project ConsultasPlan.csproj
 ```
 
-Swagger abre en [localhost:5000/swagger](http://localhost:5000/swagger). La base `backend/consultas.db` se crea al iniciar. El perfil de desarrollo carga datos de ejemplo en una base nueva.
+Al arrancar en desarrollo, la API crea `backend/consultas.db` y carga fichas de ejemplo en una base nueva. Los datos quedan guardados cuando cerras la app. Abrí [Swagger](http://localhost:5000/swagger) para probar rutas o [el estado de la API](http://localhost:5000/health) para comprobar que responde.
 
-**Terminal 2 · Vue**
+**Terminal 2 · Interfaz**
 
-```powershell
+```shell
 cd frontend
 npm ci
 npm run dev
 ```
 
-Abrí [localhost:5173](http://localhost:5173). Si cambiás la URL del backend, copiá `.env.example` a `.env.local` y ajustá `VITE_API_BASE_URL`. La API permite por defecto el puerto 5173 de localhost y 127.0.0.1 en desarrollo. Para otros orígenes configurá `Cors:AllowedOrigins`.
+Entrá a [la agenda local](http://localhost:5173). El servidor usa el puerto 5173. Si cambias la URL de la API, copia `.env.example` a `.env.local` dentro de `frontend` y ajustá `VITE_API_BASE_URL`. Para usar otro origen en desarrollo, agregalo a `Cors:AllowedOrigins` en la API.
 
-Podés usar una base de prueba separada configurando `ConnectionStrings__Consultas` antes de arrancar la API. Por ejemplo, desde `backend` en PowerShell:
+Para probar en una base separada, desde la primera terminal y antes de iniciar la API, podes usar `$env:ConnectionStrings__Consultas = 'Data Source=consultas-demo.db;Default Timeout=5'` en PowerShell. La proxima vez que arranques con esa variable, vas a ver los mismos datos.
 
-```powershell
-$env:ConnectionStrings__Consultas = 'Data Source=consultas-demo.db;Default Timeout=5'
-dotnet run --project ConsultasPlan.csproj
+## Un recorrido para probarlo
+
+| Paso | Qué hacer | Resultado esperado |
+|---|---|---|
+| 1 | En **Afiliados**, dar de alta una ficha nueva. Intentar otra con el mismo DNI. | Se crea una ficha. El segundo pedido avisa que el DNI ya esta en uso. |
+| 2 | En **Nueva consulta**, elegir esa ficha, un profesional de nutricion y la modalidad presencial. Usar enero del proximo año y un horario libre a mas de 24 h. | Se abre el detalle en estado **Pendiente**. |
+| 3 | Confirmar el turno. Intentar otro en enero con el segundo nutricionista y otro horario. | El formulario conserva los datos y muestra el limite mensual. |
+| 4 | Probar nutrición virtual u otra especialidad en enero, en un horario libre. | Se puede agendar. Ninguna de las dos usa el cupo presencial de nutrición. |
+| 5 | Reservar una presencial de nutricion en cada mes de febrero a junio. Intentar una en julio. | Se aceptan seis en total. La de julio devuelve el limite anual. En enero del año siguiente arranca otro cupo. |
+| 6 | Volver al primer turno, cancelarlo y agendar de nuevo en enero. | Queda **Cancelado** en el historial. El horario y el lugar del mes vuelven a estar disponibles. |
+| 7 | Dar de baja a la ficha de prueba. Buscar sus turnos en **Consultas**. | Sale del selector para altas. El historial conserva el nombre y el DNI. |
+
+[Ver el alta](docs/capturas/alta.png) · [Ver el limite mensual](docs/capturas/cupo-mensual.png) · [Ver el límite anual](docs/capturas/cupo-anual.png) · [Ver el detalle](docs/capturas/detalle.png) · [Ver la ficha](docs/capturas/afiliados.png)
+
+## Cómo se cuenta el cupo
+
+- Se cuenta por afiliado y por **fecha del turno en Buenos Aires**. El mes y el año son calendario. El cupo se comparte entre profesionales y sedes.
+- **Pendiente** y **Confirmado** ocupan lugar. **Atendido** lo consume. **Cancelado** e **Inasistencia** liberan el lugar. Un pendiente vencido sigue ocupando cupo hasta que se registre que paso.
+- La columna **Nutrición presencial · Atendidas este año** muestra atenciones realizadas. Las reservas pendientes tambien cuentan para agendar, aunque el numero de atendidas siga en cero.
+- La API consulta el historial y guarda la reserva en una misma transacción SQLite. Si se agotan el mes y el año a la vez, informa el año primero.
+- Una consulta futura se puede confirmar. Para cancelar tienen que faltar **24 h o más**, incluida la hora exacta. Desde la hora del turno se puede registrar atención o inasistencia. Para registrar atencion se conserva la regla del año en curso.
+- **Atendido**, **Cancelado** e **Inasistencia** son definitivos. Repetir el mismo estado deja el resultado igual. Si una base anterior ya perdio el vinculo con un afiliado, el turno aparece como **Afiliado sin registro**.
+- El DNI identifica la ficha al darla de alta o cambiar su documento. Un cero adelante en un DNI de siete cifras no habilita otra ficha. Una baja conserva su DNI. Las fichas duplicadas que pudieran existir en bases antiguas requieren revision antes de unir sus historias.
+
+## API para probar desde Swagger
+
+| Recurso | Rutas |
+|---|---|
+| Afiliados | `GET /afiliados`, `GET /afiliados/{id}`, `POST /afiliados`, `PUT /afiliados/{id}`, `DELETE /afiliados/{id}` (baja lógica) |
+| Turnos | `GET /consultas`, `GET /consultas/{id}`, `POST /consultas` |
+| Estado | `PUT /consultas/{id}/estado` admite, por ejemplo, `{"estado":"Confirmado"}` |
+| Acciones | `POST /consultas/{id}/cancelacion`, `POST /consultas/{id}/atencion`, `POST /consultas/{id}/inasistencia` |
+| Catálogos | `GET /profesionales`, `GET /sedes` |
+
+Ejemplo para `POST /consultas`. Reemplazá los dos IDs por los de tu base y elegí una fecha futura. La fecha sin zona indica hora de Buenos Aires.
+
+```json
+{
+  "afiliadoId": 1,
+  "profesionalId": 4,
+  "fechaHora": "2027-01-12T11:00:00",
+  "modalidad": "Presencial",
+  "motivo": "Control del plan alimentario"
+}
 ```
 
-## Probar desde la interfaz
+El alta devuelve `201` con el detalle y la ruta en `Location`. Un dato invalido devuelve `400`, un recurso inexistente `404` y un conflicto de agenda `409`. Para el cupo, el cuerpo del error incluye un texto para mostrar y estos campos:
 
-1. En **Afiliados**, creá un afiliado de prueba.
-2. En **Nueva consulta**, elegí nutrición, modalidad presencial y una fecha futura con al menos dos días de anticipación. Agendá.
-3. Intentá una segunda reserva del mismo mes con el otro profesional de nutrición. El formulario muestra el límite mensual y conserva los datos ingresados.
-4. Volvé al detalle de la primera consulta, cancelala y probá de nuevo la segunda reserva. El estado cambia a **Cancelado** y la nueva reserva queda **Pendiente**.
-5. Probá nutrición virtual u otra especialidad presencial en el mismo mes con un horario disponible. El cupo de nutrición presencial no interviene.
-6. Para comprobar el límite anual con datos independientes de la fecha actual, agendá seis consultas en seis meses distintos del próximo año. La séptima, en un mes libre de ese mismo año, debe devolver el límite anual. Una reserva para enero del año posterior tiene su propio cupo.
-7. Si das de baja al afiliado, desaparece del listado de activos y del selector. Sus consultas siguen mostrando su identidad en el historial.
+| `code` | `periodo` de ejemplo | Qué hacer |
+|---|---|---|
+| `CUPO_MENSUAL_AGOTADO` | `2027-01` | Elegir otro mes con cupo. |
+| `CUPO_ANUAL_AGOTADO` | `2027` | Elegir otro año con cupo. |
 
-## Política de cupo
+Otros conflictos frecuentes son `HORARIO_OCUPADO`, `DNI_EN_USO` y `CANCELACION_FUERA_DE_PLAZO`. El campo `detail` explica el motivo.
 
-- Se usa la **fecha del turno** en Buenos Aires, con año y mes calendario. Los meses sin uso no se acumulan. El cupo se comparte entre sedes y profesionales.
-- `Pendiente` y `Confirmado` reservan cupo y `Atendido` lo consume. `Cancelado` e `Inasistencia` lo liberan. Una reserva sin resolver mantiene su plaza hasta el cambio de estado, incluso después del horario.
-- El cálculo usa el historial persistido de consultas, incluida la base previa. La estadística visible de un afiliado cuenta únicamente las atenciones de nutrición presencial del año actual.
-- El backend revisa y reserva el cupo dentro de la misma transacción SQLite. Cuando ambas restricciones aplican, reporta el límite anual primero.
-- Las bases existentes conservan sus columnas y relaciones. Una consulta anterior a la baja lógica que ya perdió su referencia al afiliado sigue visible como **Afiliado sin registro**.
+## Estructura y pruebas
 
-## Operaciones de consulta
-
-| Operación | Ruta |
+| Carpeta | Responsabilidad |
 |---|---|
-| Listar, crear y ver detalle | `GET /consultas`, `POST /consultas`, `GET /consultas/{id}` |
-| Confirmar o solicitar otro estado válido | `PUT /consultas/{id}/estado` |
-| Cancelar | `POST /consultas/{id}/cancelacion` |
-| Registrar atención | `POST /consultas/{id}/atencion` |
-| Marcar inasistencia | `POST /consultas/{id}/inasistencia` |
+| `backend/Controllers` y `backend/Contratos` | Rutas HTTP, datos de entrada y respuestas. |
+| `backend/Services` | Alta y baja de fichas, turnos, calendario, cupos y reglas para cambiar de estado. |
+| `backend/Data` y `backend/Models` | Acceso a SQLite con EF Core y datos de ejemplo. |
+| `frontend/src/views` y `frontend/src/components` | Pantallas de agenda, filtros, formularios y dialogos. El cliente HTTP vive en `frontend/src/services`. |
+| `backend.tests` | Pruebas de la API con SQLite temporal y un reloj fijo. |
+| `docs` | Informe de entrega y capturas del recorrido real. |
 
-Los cambios pasan por una matriz de estados compartida. Una consulta futura se puede confirmar y solo se cancela con al menos 24 horas de anticipación. Atención e inasistencia requieren que haya llegado la hora del turno. Se preserva la condición de registrar atenciones del año en curso. `Atendido`, `Cancelado` e `Inasistencia` son estados finales. Repetir el estado actual es idempotente. La antigua ruta de cancelación con `GET` quedó retirada.
+Desde la raiz, la suite se puede correr con:
 
-Los conflictos responden con `409` y un cuerpo `ProblemDetails`. Los códigos de cupo son `CUPO_MENSUAL_AGOTADO` y `CUPO_ANUAL_AGOTADO`. Ambos incluyen `periodo` y un mensaje en `detail`.
-
-## Verificación automatizada
-
-Desde la raíz del proyecto:
-
-```powershell
+```shell
 dotnet test backend.tests/ConsultasPlan.Tests.csproj
 ```
 
-Las pruebas usan la API real, SQLite temporal y un reloj fijo. Cubren el cupo, los límites de calendario, las reservas simultáneas, las 25 combinaciones de estados, la cancelación a las 24 horas exactas, la validación de datos y el historial de afiliados.
+**39 casos verificados.** Incluyen las 25 combinaciones de estado, cupos mensual y anual, cambio de año, pedidos simultaneos, DNI duplicado, bajas y consultas con datos anteriores. Las pruebas crean su propia base.
 
-Para verificar el build del frontend:
+Para compilar el front, desde `frontend`:
 
-```powershell
-cd frontend
+```shell
 npm ci
 npm run build
 ```
 
-## Organización
+El build queda en `frontend/dist`. El recorrido de las capturas se probó con Edge en escritorio y en una ventana de 390 px.
 
-- `backend/Controllers` contiene los endpoints y sus respuestas HTTP.
-- `backend/Services` contiene las operaciones de aplicación, el ciclo de estados, el calendario y el cupo. Los servicios usan EF Core para acceder a SQLite.
-- `backend/Contratos` contiene los datos de entrada y salida de la API.
-- `frontend/src/views` contiene las pantallas. El cliente HTTP y el formato de fechas se comparten entre vistas.
-- `backend.tests` contiene las pruebas de integración.
+## Alcance
 
-Swagger y los datos de ejemplo se habilitan con el perfil de desarrollo provisto. El ejercicio contempla el flujo local. La configuración de identidad, permisos de operación y despliegue corresponde al entorno de la organización.
+La solución conserva .NET 8, Vue 3 y SQLite de la base. Swagger y los datos de ejemplo estan habilitados en desarrollo. Los permisos de usuarios y el despliegue requieren definiciones del entorno de la empresa. El bloqueo por cantidad de ausencias correspondía a la edición anterior. Esta entrega respeta el bloqueo existente al agendar y se concentra en el cupo de nutrición.

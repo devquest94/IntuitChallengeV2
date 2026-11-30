@@ -43,4 +43,3 @@ public sealed class AfiliadosTests
         Assert.Equal("99000001", (await LeerAsync(ficha, HttpStatusCode.OK)).GetProperty("dni").GetString());
     }
 }
-
