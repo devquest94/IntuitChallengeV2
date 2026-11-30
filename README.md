@@ -103,6 +103,14 @@ El alta devuelve `201` con el detalle y la ruta en `Location`. Un dato invalido 
 
 Otros conflictos frecuentes son `HORARIO_OCUPADO`, `DNI_EN_USO` y `CANCELACION_FUERA_DE_PLAZO`. El campo `detail` explica el motivo.
 
+## Decisiones de diseño
+
+**Patrón Resultado para explicar un rechazo.** Si un afiliado ya reservó nutrición presencial en enero e intenta sacar otro turno ese mes, la agenda tiene que decirle por qué se rechaza. `CupoNutricion` identifica el conflicto y el período. El servicio devuelve esa información en `Resultado<ConsultaDto>` y el controlador la traduce a HTTP 409 con el código `CUPO_MENSUAL_AGOTADO`. Así, el formulario puede mostrar el motivo y conservar los datos para que la persona elija otra fecha. [Resultado](backend/Services/Resultado.cs) · [Respuesta HTTP](backend/Controllers/ErroresHttp.cs)
+
+**Una máquina de estados para los turnos.** Un turno confirmado se puede cancelar cuando faltan exactamente 24 horas. Un segundo después, el plazo ya venció. Centralicé esa decisión en `CicloConsulta`: la API usa la misma función para armar `accionesPermitidas`, que Vue usa para mostrar los botones, y para volver a validar el pedido al recibirlo. Esto importa si alguien deja el detalle abierto y hace clic después de que venció el plazo. Los cinco estados se pueden seguir en un solo archivo y las pruebas recorren las 25 combinaciones de origen y destino. [Reglas de estado](backend/Services/CicloConsulta.cs) · [Pruebas de transiciones y plazos](backend.tests/OperacionesTests.cs)
+
+**Cuándo usaría Strategy.** El máximo mensual y el anual pertenecen a la misma cobertura. Cada reserva tiene que cumplir los dos, por eso dejé ambos controles juntos en `CupoNutricion`. Si más adelante hubiera planes con reglas distintas y la agenda tuviera que elegir cuál aplicar según el afiliado, ahí tendría sentido separar esas políticas con Strategy. [Regla de cupo](backend/Services/CupoNutricion.cs)
+
 ## Estructura y pruebas
 
 | Carpeta | Responsabilidad |
