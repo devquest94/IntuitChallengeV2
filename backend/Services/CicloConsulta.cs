@@ -9,7 +9,7 @@ internal static class CicloConsulta
     public static EstadoConsulta[] AccionesPermitidas(EstadoConsulta actual, DateTime turno, DateTime ahora) =>
         Estados.Where(destino => destino != actual && Validar(actual, destino, turno, ahora) is null).ToArray();
 
-    public static FallaConsulta? Validar(EstadoConsulta actual, EstadoConsulta destino, DateTime turno, DateTime ahora)
+    public static Falla? Validar(EstadoConsulta actual, EstadoConsulta destino, DateTime turno, DateTime ahora)
     {
         if (actual == destino)
             return null;
@@ -34,6 +34,6 @@ internal static class CicloConsulta
         };
     }
 
-    private static FallaConsulta Conflicto(string codigo, string mensaje) =>
-        new(TipoFallaConsulta.Conflicto, codigo, mensaje);
+    private static Falla Conflicto(string codigo, string mensaje) =>
+        new(TipoFalla.Conflicto, codigo, mensaje);
 }

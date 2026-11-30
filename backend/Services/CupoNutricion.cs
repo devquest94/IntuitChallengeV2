@@ -14,10 +14,11 @@ public sealed class CupoNutricion(AppDbContext db)
     internal static bool Aplica(string especialidad, ModalidadConsulta modalidad) =>
         modalidad == ModalidadConsulta.Presencial && EsNutricion(especialidad);
 
-    internal async Task<FallaConsulta?> ValidarReservaAsync(int afiliadoId, DateTime fecha, CancellationToken ct)
+    internal async Task<Falla?> ValidarReservaAsync(int afiliadoId, DateTime fecha, CancellationToken ct)
     {
         var inicioAnio = new DateTime(fecha.Year, 1, 1);
         var inicioMes = new DateTime(fecha.Year, fecha.Month, 1);
+        // Un turno pendiente o confirmado ya ocupa lugar, aunque la atención todavía no se registró.
         var consultasDelAnio = (await ConsultasPresencialesAsync(inicioAnio, ct))
             .Where(c => c.AfiliadoId == afiliadoId &&
                 (c.Estado == EstadoConsulta.Pendiente ||
@@ -26,7 +27,7 @@ public sealed class CupoNutricion(AppDbContext db)
 
         if (await consultasDelAnio.CountAsync(ct) >= MaximoAnual)
         {
-            return new(TipoFallaConsulta.Conflicto, "CUPO_ANUAL_AGOTADO",
+            return new(TipoFalla.Conflicto, "CUPO_ANUAL_AGOTADO",
                 $"El afiliado ya tiene ocupado el cupo de {MaximoAnual} consultas de nutrición presencial de {fecha.Year}.",
                 inicioAnio.ToString("yyyy", CultureInfo.InvariantCulture));
         }
@@ -34,7 +35,7 @@ public sealed class CupoNutricion(AppDbContext db)
         var finMes = inicioMes.AddMonths(1);
         if (await consultasDelAnio.CountAsync(c => c.FechaHora >= inicioMes && c.FechaHora < finMes, ct) >= MaximoMensual)
         {
-            return new(TipoFallaConsulta.Conflicto, "CUPO_MENSUAL_AGOTADO",
+            return new(TipoFalla.Conflicto, "CUPO_MENSUAL_AGOTADO",
                 "El afiliado ya tiene una consulta de nutrición presencial que ocupa el cupo del mes. Elegí otro mes.",
                 inicioMes.ToString("yyyy-MM", CultureInfo.InvariantCulture));
         }
