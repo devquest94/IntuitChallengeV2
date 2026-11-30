@@ -143,4 +143,6 @@ En Windows con Node 22.22.0, medí el tiempo total de `pnpm build` con las misma
 
 ## Alcance
 
-La solución conserva .NET 8, Vue 3 y SQLite de la base. Swagger y los datos de ejemplo estan habilitados en desarrollo. Los permisos de usuarios y el despliegue requieren definiciones del entorno de la empresa. El bloqueo por cantidad de ausencias correspondía a la edición anterior. Esta entrega respeta el bloqueo existente al agendar y se concentra en el cupo de nutrición.
+La solución conserva .NET 8, Vue 3 y SQLite de la base. Swagger y los datos de ejemplo estan habilitados en desarrollo.
+
+Mantuve el bloqueo que ya tiene la ficha al agendar. Dejé el login, los permisos y el despliegue para el entorno de la empresa. Si una base vieja ya tiene fichas duplicadas o una consulta perdió su afiliado, hace falta revisar esos datos antes de unir historias. La agenda conserva esos turnos y muestra “Afiliado sin registro” cuando falta el vínculo.
