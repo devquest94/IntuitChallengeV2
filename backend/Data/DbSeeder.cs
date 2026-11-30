@@ -1,14 +1,16 @@
 using ConsultasPlan.Models;
+using ConsultasPlan.Services;
 
 namespace ConsultasPlan.Data;
 
 public static class DbSeeder
 {
-    public static void Seed(AppDbContext db)
+    public static void Seed(AppDbContext db, CalendarioConsultas calendario)
     {
+        using var transaccion = db.Database.BeginTransaction();
         if (db.Sedes.Any()) return;
 
-        var hoy = DateTime.Now;
+        var hoy = calendario.AhoraLocal;
         var y = hoy.Year;
 
         var sedes = new[]
@@ -42,7 +44,7 @@ public static class DbSeeder
             {
                 NombreCompleto = nombre, DNI = dni, Email = email, Telefono = tel, Plan = "Plan Integral",
                 ConsultasUsadas = usadas, Bloqueado = bloqueado, FechaBloqueo = fechaBloqueo,
-                createdAt = alta, isActive = true
+                CreatedAt = CalendarioConsultas.HoraLocalAUtc(alta), IsActive = true
             };
 
         var afiliados = new[]
@@ -63,6 +65,10 @@ public static class DbSeeder
 
         void C(Afiliado a, Profesional p, DateTime fecha, EstadoConsulta estado, ModalidadConsulta modalidad, string motivo)
         {
+            // Los ejemplos se generan en cualquier mes del año sin inventar atenciones futuras.
+            if (estado is not EstadoConsulta.Pendiente && fecha > hoy)
+                return;
+
             consultas.Add(new Consulta
             {
                 AfiliadoId = a.Id,
@@ -70,7 +76,7 @@ public static class DbSeeder
                 FechaHora = fecha,
                 Estado = estado,
                 Modalidad = modalidad,
-                FechaCreacion = fecha < hoy ? fecha.AddDays(-5) : hoy,
+                FechaCreacion = fecha < hoy ? CalendarioConsultas.HoraLocalAUtc(fecha.AddDays(-5)) : calendario.AhoraUtc,
                 Motivo = motivo
             });
         }
@@ -108,5 +114,6 @@ public static class DbSeeder
 
         db.Consultas.AddRange(consultas);
         db.SaveChanges();
+        transaccion.Commit();
     }
 }

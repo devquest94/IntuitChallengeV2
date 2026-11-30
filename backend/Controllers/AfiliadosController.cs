@@ -1,69 +1,39 @@
+using ConsultasPlan.Contratos;
+using ConsultasPlan.Services;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using ConsultasPlan.Data;
-using ConsultasPlan.Models;
 
 namespace ConsultasPlan.Controllers;
 
 [ApiController]
 [Route("[controller]")]
-public class AfiliadosController : ControllerBase
+public sealed class AfiliadosController(AfiliadosService afiliados) : ControllerBase
 {
-    private readonly AppDbContext _context;
-
-    public AfiliadosController(AppDbContext context)
-    {
-        _context = context;
-    }
-
     [HttpGet]
-    public async Task<IActionResult> GetAll()
-    {
-        var afiliados = await _context.Afiliados.ToListAsync();
-        return Ok(afiliados);
-    }
+    public async Task<ActionResult<IReadOnlyList<AfiliadoDto>>> GetAll(CancellationToken ct) =>
+        Ok(await afiliados.ListarAsync(ct));
 
-    [HttpGet("{id}")]
-    public async Task<IActionResult> GetById(int id)
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<AfiliadoDto>> GetById(int id, CancellationToken ct)
     {
-        var afiliado = await _context.Afiliados.FindAsync(id);
-        if (afiliado == null) return NotFound();
-        return Ok(afiliado);
+        var afiliado = await afiliados.ObtenerAsync(id, ct);
+        return afiliado is null ? NotFound() : Ok(afiliado);
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] Afiliado afiliado)
+    public async Task<ActionResult<AfiliadoDto>> Create(GuardarAfiliadoRequest request, CancellationToken ct)
     {
-        afiliado.createdAt = DateTime.UtcNow;
-        afiliado.isActive = true;
-        _context.Afiliados.Add(afiliado);
-        await _context.SaveChangesAsync();
+        var afiliado = await afiliados.CrearAsync(request, ct);
         return CreatedAtAction(nameof(GetById), new { id = afiliado.Id }, afiliado);
     }
 
-    [HttpPut("{id}")]
-    public async Task<IActionResult> Update(int id, [FromBody] Afiliado afiliado)
+    [HttpPut("{id:int}")]
+    public async Task<ActionResult<AfiliadoDto>> Update(int id, GuardarAfiliadoRequest request, CancellationToken ct)
     {
-        var existing = await _context.Afiliados.FindAsync(id);
-        if (existing == null) return NotFound();
-
-        existing.NombreCompleto = afiliado.NombreCompleto;
-        existing.DNI = afiliado.DNI;
-        existing.Email = afiliado.Email;
-        existing.Telefono = afiliado.Telefono;
-
-        await _context.SaveChangesAsync();
-        return Ok(existing);
+        var afiliado = await afiliados.ActualizarAsync(id, request, ct);
+        return afiliado is null ? NotFound() : Ok(afiliado);
     }
 
-    [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete(int id)
-    {
-        var afiliado = await _context.Afiliados.FindAsync(id);
-        if (afiliado == null) return NotFound();
-
-        _context.Afiliados.Remove(afiliado);
-        await _context.SaveChangesAsync();
-        return NoContent();
-    }
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id, CancellationToken ct) =>
+        await afiliados.DarDeBajaAsync(id, ct) ? NoContent() : NotFound();
 }

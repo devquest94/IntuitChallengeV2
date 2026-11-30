@@ -16,9 +16,9 @@ public class SedesController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll()
+    public async Task<IActionResult> GetAll(CancellationToken ct)
     {
-        var sedes = await _context.Sedes.ToListAsync();
+        var sedes = await _context.Sedes.AsNoTracking().OrderBy(s => s.Nombre).ToListAsync(ct);
         return Ok(sedes);
     }
 }
