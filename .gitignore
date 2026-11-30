@@ -8,6 +8,13 @@ backend/*.db-wal
 # Node
 frontend/node_modules/
 frontend/dist/
+frontend/.env.local
+frontend/.env.*.local
+
+# Material original y archivos de entrega
+/Challenge.pdf
+/entrega/
+**/__pycache__/
 
 # OS
 .DS_Store
